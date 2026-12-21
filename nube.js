@@ -7,8 +7,13 @@ const { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
 
 // No es un secreto: identifica el proyecto. La seguridad la dan las reglas de Firestore.
 const firebaseConfig = {
-  // PENDIENTE: pegar aquí la configuración del proyecto Firebase de PRUEBAS (nunca la de producción).
-  apiKey: "PENDIENTE", authDomain: "PENDIENTE", projectId: "PENDIENTE", storageBucket: "PENDIENTE", messagingSenderId: "PENDIENTE", appId: "PENDIENTE"
+  // Proyecto Firebase de PRUEBAS (rolaso-pruebas). Nunca la configuración de producción.
+  apiKey: "AIzaSyCsLL3OgUZToBviT_VzVUU9MM5BW7fub4g",
+  authDomain: "rolaso-pruebas.firebaseapp.com",
+  projectId: "rolaso-pruebas",
+  storageBucket: "rolaso-pruebas.firebasestorage.app",
+  messagingSenderId: "1027724114430",
+  appId: "1:1027724114430:web:e349c19882a52baa07e8af"
 };
 
 const MESA_KEY = "pruebas-ficha-mesa";
