@@ -71,8 +71,12 @@ const campo = (cu, t, e) => { cu.append(el("label", "t", t)); e.setAttribute("ar
 const texto = (v, ph, max) => { const i = el("input", "mf"); i.type = "text"; i.value = v || ""; i.placeholder = ph || ""; i.maxLength = max || 150; return i };
 function pregunta(titulo, msg, si, peligro) { return new Promise(res => { const d = dialogo(titulo); d.cu.append(el("p", "", esc(msg)));
   d.pi.append(bot("Cancelar", "", () => { d.cierra(); res(false) }), bot(si, peligro ? "dng" : "pri", () => { d.cierra(); res(true) })) }) }
-function selCarpeta(v, sin) { const s = el("select", "mf"), fuera = new Set(sin ? rama(sin) : []); s.append(new Option("🏠 Inicio (sin carpeta)", ""));
-  const pon = (id, n) => hijas(id).forEach(c => { if (fuera.has(c.id)) return; s.append(new Option("\u00a0\u00a0".repeat(n) + "📁 " + c.nombre, c.id)); pon(c.id, n + 1) }); pon(null, 0); s.value = v || ""; return s }
+/* Desplegable de carpetas. Con crear, incluye «Crear carpeta nueva…» y deja elegida la que se cree. */
+function selCarpeta(v, sin, crear = true) { const s = el("select", "mf"), fuera = new Set(sin ? rama(sin) : []); let prev;
+  const llena = x => { s.innerHTML = ""; s.append(new Option("🏠 Inicio (sin carpeta)", "")); if (crear) s.append(new Option("＋ Crear carpeta nueva…", "+"));
+    const pon = (id, n) => hijas(id).forEach(c => { if (fuera.has(c.id)) return; s.append(new Option("\u00a0\u00a0".repeat(n) + "📁 " + c.nombre, c.id)); pon(c.id, n + 1) }); pon(null, 0); s.value = prev = x || "" };
+  s.addEventListener("change", e => { if (s.value !== "+") { prev = s.value; return } e.stopImmediatePropagation(); s.value = prev; editaCarpeta(null, prev || null, c => llena(c.id)) });
+  llena(v); return s }
 /* Casillas para elegir quién lo ve. valor() devuelve {todos, para}. */
 function eligeQuien(ini) {
   const w = el("div"), sel = { todos: !!ini.todos, para: new Set(ini.para || []) };
@@ -156,14 +160,15 @@ function compartirCarpeta(c) {
   d.pi.append(bot("Cancelar", "", d.cierra), guardar("Guardar", async () => { const v = e.valor();
     await N.guardaRecursos(l.map(r => ({ r: { ...r, ...v }, antes: r, ruta: ruta(r.carpeta) }))); for (const s of sub) await N.setCarpeta({ ...s, ...v }); d.cierra(); toast("Carpeta actualizada ✓") }));
 }
-function editaCarpeta(c) {
-  const d = dialogo(c ? "Cambiar carpeta" : "Nueva carpeta"), n = campo(d.cu, "Nombre", texto(c && c.nombre, "Sesión 1, Reglas, Mapas…", 80)), s = campo(d.cu, "Dentro de", selCarpeta(c ? c.padre : mat.donde, c && c.id));
+function editaCarpeta(c, en = mat.donde, alCrear) {
+  const d = dialogo(c ? "Cambiar carpeta" : "Nueva carpeta"), n = campo(d.cu, "Nombre", texto(c && c.nombre, "Sesión 1, Reglas, Mapas…", 80)), s = campo(d.cu, "Dentro de", selCarpeta(c ? c.padre : en, c && c.id, false));
   d.pi.append(bot("Cancelar", "", d.cierra), guardar(c ? "Guardar" : "Crear carpeta", async () => {
     const nombre = n.value.trim(), padre = s.value || null; if (!nombre) return toast("Ponle un nombre");
     const p = carp(padre), base = c || { id: N.nuevoId(), creada: Date.now(), todos: !!(p && p.todos), para: p ? p.para : [] }, nueva = { ...base, nombre, padre };
     await N.setCarpeta(nueva);
     if (c) { mat.carpetas = mat.carpetas.map(x => x.id === c.id ? nueva : x); await refrescaRutas(enRama(c.id)) }   // el nombre que ven los jugadores cambia también
-    d.cierra() })); n.focus();
+    else if (!carp(nueva.id)) mat.carpetas = [...mat.carpetas, nueva];
+    d.cierra(); if (alCrear) alCrear(nueva); if (!c) toast("Carpeta «" + nombre + "» creada ✓") })); n.focus();
 }
 const refrescaRutas = l => { const v = l.filter(r => r.todos || r.para.length); return v.length ? N.guardaRecursos(v.map(r => ({ r, antes: r, ruta: ruta(dentroDe(r)) }))) : null };
 async function quitaCarpeta(c) {
